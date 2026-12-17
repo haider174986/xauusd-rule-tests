@@ -15,6 +15,7 @@ import pandas as pd
 
 NEW_YORK = ZoneInfo("America/New_York")
 PRICES = ["open", "high", "low", "close"]
+FITS = {"M1": [1], "M5": [1, 5], "D1": [1440]}      # minutes between the bars a rule can work with
 
 
 def _tidy(bars: pd.DataFrame) -> pd.DataFrame:
@@ -28,9 +29,12 @@ def read_csv(path, point: float | None = None) -> pd.DataFrame:
 
     MetaTrader writes the spread in points. Whole numbers are therefore multiplied by the size of one
     point, which is read from the number of decimals in the prices unless you give it."""
-    with open(path, encoding="utf-8-sig") as fh:
-        head = fh.readline()
-    text = pd.read_csv(path, sep=max("\t;,", key=head.count), dtype=str, encoding="utf-8-sig")
+    with open(path, "rb") as fh:
+        encoding = "utf-16" if fh.read(2) in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    with open(path, encoding=encoding) as fh:
+        head = next((line for line in fh if line.strip()), "")
+    sep = max("\t;,", key=head.count)
+    text = pd.read_csv(path, sep=sep, dtype=str, encoding=encoding)
     text.columns = [c.strip().strip("<>").lower() for c in text.columns]
     text = text.rename(columns={"tickvol": "tick_volume", "datetime": "time"})
     if "date" in text:
@@ -45,6 +49,8 @@ def read_csv(path, point: float | None = None) -> pd.DataFrame:
     stamp = stamp.str.replace(r"^(\d{4})\.(\d{2})\.(\d{2})", r"\1-\2-\3", regex=True)
     when = pd.DatetimeIndex(pd.to_datetime(stamp, utc=True)).tz_localize(None)
     keep = [c for c in PRICES + ["tick_volume", "spread"] if c in text]
+    if sep != ",":                          # 4000,25 in a file made for a German or French Excel
+        text[keep] = text[keep].apply(lambda column: column.str.replace(",", ".", regex=False))
     out = pd.DataFrame({c: pd.to_numeric(text[c]).to_numpy(dtype=float) for c in keep}, index=when)
     if "spread" in out and (out["spread"] % 1 == 0).all():
         if point is None:
@@ -89,6 +95,13 @@ def read_mt5(symbol: str, timeframe: str, start: str, end: str, path: str | None
         mt5.shutdown()
 
 
+def check_size(bars: pd.DataFrame, timeframe: str) -> None:
+    """Refuse bars of another size: a rule for daily bars gives nonsense on five-minute bars."""
+    step = pd.Series(bars.index).diff().median() / pd.Timedelta(minutes=1)
+    if step not in FITS[timeframe]:
+        raise ValueError("This rule needs %s bars, but the bars given are %g minutes apart." % (timeframe, step))
+
+
 def server_clock(bars: pd.DataFrame) -> tuple[str, int]:
     """Find out which clock the broker stamps its bars with, from gold's daily break.
 
@@ -98,7 +111,7 @@ def server_clock(bars: pd.DataFrame) -> tuple[str, int]:
     t = bars.index
     wait = np.diff(t.values) / np.timedelta64(1, "m")
     first = {True: Counter(), False: Counter()}
-    for r in t[1:][(wait > 30) & (wait < 360)]:
+    for r in t[1:][(wait > max(30, 1.5 * np.median(wait))) & (wait < 360)]:
         noon = pd.Timestamp(r.date()) + pd.Timedelta(hours=12)
         first[bool(noon.tz_localize(NEW_YORK).dst())][r.hour] += 1
     hour = {summer: c.most_common(1)[0][0] for summer, c in first.items() if c}

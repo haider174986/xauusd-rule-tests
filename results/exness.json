@@ -303,6 +303,7 @@
    "question": "Does gold carry on after a new 20-day high?",
    "sample": {
     "days": 3232,
+    "new_highs": 456,
     "first": "2014-03-11",
     "last": "2026-08-28"
    },
@@ -311,18 +312,6 @@
     "seed": 20261124
    },
    "rows": [
-    {
-     "name": "days that make a new 20-day high",
-     "n": 3232,
-     "unit": "%",
-     "real": 14.1,
-     "chance": 16.1,
-     "band95": [
-      14.7,
-      17.5
-     ],
-     "p": 0.0051
-    },
     {
      "name": "new 20-day high, closed back under the old one",
      "n": 456,

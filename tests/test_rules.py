@@ -6,17 +6,19 @@ it speak up when there is? Both are checked here on made-up bars, where the righ
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
 import numpy as np
 import pandas as pd
 
-from xauusd_rules import bars, big_hour, chance, new_high, synthetic, vwap, yesterday
+from xauusd_rules import bars, big_hour, chance, intraday, new_high, synthetic, vwap, yesterday
 from xauusd_rules.__main__ import demo, main, table
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-EXPECTED = os.path.join(os.path.dirname(HERE), "examples", "synthetic", "expected.json")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXPECTED = os.path.join(ROOT, "examples", "synthetic", "expected.json")
 
 
 def row(result, name):
@@ -69,6 +71,10 @@ class Clock(unittest.TestCase):
         with self.assertRaises(ValueError):
             bars.server_clock(pd.DataFrame({"close": 1.0}, index=t))
 
+    def test_every_step_of_an_hour_bar_is_not_a_break(self):
+        b = self.utc.resample("1h").last().dropna()
+        self.assertEqual(bars.server_clock(b), ("utc", 0))
+
     def test_gold_day(self):
         t = pd.DatetimeIndex(["2026-01-11 23:00", "2026-01-12 21:59", "2026-01-12 22:30", "2026-01-12 23:00"])
         day, keep = bars.gold_days(pd.DataFrame({"close": 1.0}, index=t))
@@ -77,10 +83,10 @@ class Clock(unittest.TestCase):
 
 
 class Files(unittest.TestCase):
-    def read(self, text, **kw):
+    def read(self, text, encoding="utf-8", **kw):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "bars.csv")
-            with open(p, "w", encoding="utf-8") as fh:
+            with open(p, "w", encoding=encoding) as fh:
                 fh.write(text)
             return bars.read_csv(p, **kw)
 
@@ -104,6 +110,19 @@ class Files(unittest.TestCase):
         self.assertEqual(str(b.index[0]), "2026-01-05 23:00:00")
         self.assertEqual(b["spread"].tolist(), [0.25, 0.35])        # already a price, left alone
 
+    def test_semicolons_decimal_commas_and_utf16(self):
+        b = self.read("\ntime;open;high;low;close\n2026-01-05 23:00;4000,5;4001,0;3999,0;4000,25\n", encoding="utf-16")
+        self.assertEqual(b["close"].tolist(), [4000.25])
+
+    def test_bars_of_another_size_are_refused(self):
+        m5 = bars.five_minutes(synthetic.minutes(days=3))
+        for rule in (yesterday, new_high):
+            with self.assertRaisesRegex(ValueError, "needs D1 bars"):
+                rule.run(m5)
+        bars.check_size(m5, "M5")
+        bars.check_size(synthetic.minutes(days=1), "M5")            # one-minute bars are joined
+        bars.check_size(synthetic.days(30), "D1")
+
     def test_a_missing_column_is_named(self):
         with self.assertRaisesRegex(ValueError, "low"):
             self.read("time,open,high,close\n2026-01-05 23:00,1,2,1.5\n")
@@ -118,8 +137,8 @@ class Chance(unittest.TestCase):
 
 class Vwap(unittest.TestCase):
     def test_flipping_a_minute_turns_it_upside_down(self):
-        h, l, c = vwap.copies_of_day(100.0, np.array([103.0, 104.0]), np.array([99.0, 101.0]),
-                                     np.array([102.0, 101.5]), np.array([[1, 1], [-1, 1], [-1, -1]], dtype=np.int8))
+        h, l, c = intraday.copies_of_day(100.0, np.array([103.0, 104.0]), np.array([99.0, 101.0]),
+                                         np.array([102.0, 101.5]), np.array([[1, 1], [-1, 1], [-1, -1]], dtype=np.int8))
         self.assertEqual(c.tolist(), [[102.0, 101.5], [98.0, 97.5], [98.0, 98.5]])
         self.assertEqual(h.tolist(), [[103.0, 104.0], [101.0, 100.0], [101.0, 99.0]])
         self.assertEqual(l.tolist(), [[99.0, 101.0], [97.0, 97.0], [97.0, 96.0]])
@@ -159,6 +178,43 @@ class Vwap(unittest.TestCase):
         got = row(r, "$20 away, came back")
         self.assertGreater(got["real"], got["chance"] + 8)
         self.assertLessEqual(got["p"], 0.01)
+
+
+class OwnRule(unittest.TestCase):
+    """A rule written by the user meets the same days and the same chance runs as the built-in one."""
+
+    def test_the_vwap_rule_written_by_hand_gives_the_built_in_answer(self):
+        def came_back(day):
+            line = vwap.vwap_line(day.high, day.low, day.close, day.volume)
+            away, back, _ = vwap.first_trip(line, day.high, day.low, day.close, day.minute, 20.0)
+            return away, back
+
+        b = synthetic.minutes(days=20, seed=2)
+        got = intraday.run(b, came_back, copies=99, seed=7)["rows"][0]
+        want = row(vwap.run(b, distances=(20,), copies=99, seed=7), "$20 away, came back")
+        for key in ("n", "unit", "real", "chance", "band95", "p"):
+            self.assertEqual(got[key], want[key])
+
+    def test_a_result_in_dollars(self):
+        # bought at the first close of the day and sold at the last one, on days that began with a rise
+        def buy(day):
+            return day.close[:, 59] > day.close[:, 0], day.close[:, -1] - day.close[:, 0]
+
+        b = synthetic.minutes(days=20, seed=2)
+        closes = b["close"].to_numpy().reshape(20, 1380)
+        rose = closes[:, 59] > closes[:, 0]
+        got = intraday.run(b, buy, copies=99)["rows"][0]
+        self.assertEqual((got["n"], got["unit"]), (rose.sum(), "$"))
+        self.assertAlmostEqual(got["real"], (closes[:, -1] - closes[:, 0])[rose].mean(), 2)
+
+    def test_a_rule_that_never_applies_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "never applied"):
+            intraday.run(synthetic.minutes(days=2), lambda day: (day.close[:, 0] < 0, day.close[:, 0] > 0), copies=9)
+
+    def test_the_example_runs_without_a_file(self):
+        done = subprocess.run([sys.executable, os.path.join(ROOT, "examples", "own_rule.py")], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("95% of chance runs", done.stdout)
 
 
 class BigHour(unittest.TestCase):
@@ -229,6 +285,12 @@ class NewHigh(unittest.TestCase):
         self.assertEqual(len(f), 2)
         self.assertEqual(f.loc["2026-01-12", ["open", "high", "low", "close"]].tolist(), [5, 9, 3, 5])
 
+    def test_wild_and_quiet_spells_are_no_finding(self):
+        # 60 walks: about one in twenty should fall under p = 0.05
+        p = [row(new_high.run(synthetic.days(700, seed=s, swings=0.4), runs=500),
+                 "new 20-day high, closed back under the old one")["p"] for s in range(60)]
+        self.assertLessEqual(np.mean(np.array(p) < 0.05), 0.15, p)
+
     def test_a_new_high_is_above_the_twenty_days_before(self):
         high = np.array([10.0] * 20 + [10.0, 11.0, 10.5, 12.0])
         made, _ = new_high.breaks(high)
@@ -243,7 +305,18 @@ class NewHigh(unittest.TestCase):
         self.assertLess(got["p"], 0.01)
 
 
+class MadeUpGold(unittest.TestCase):
+    def test_swings_bring_quiet_and_wild_spells(self):
+        size = np.log(synthetic.days(3000, seed=1, swings=0.4)["close"]).diff().abs()
+        self.assertGreater(size.autocorr(5), 0.1)
+        self.assertLess(abs(np.log(synthetic.days(3000, seed=1)["close"]).diff().abs().autocorr(5)), 0.06)
+
+
 class CommandLine(unittest.TestCase):
+    def test_a_missing_file_gives_one_line(self):
+        with self.assertRaisesRegex(SystemExit, "no_such_file"):
+            main(["yesterday", "--csv", "no_such_file.csv"])
+
     def test_reads_a_file_and_prints_a_table(self):
         with tempfile.TemporaryDirectory() as d:
             p, out = os.path.join(d, "d1.csv"), os.path.join(d, "out.json")

@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .bars import weekdays
+from .bars import check_size, weekdays
 from .chance import against_runs
 
 TIMEFRAME = "D1"
@@ -44,6 +44,7 @@ def pairs(days: pd.DataFrame) -> pd.DataFrame:
 
 def run(days: pd.DataFrame, shuffles: int = SHUFFLES, seed: int = SEED) -> dict:
     """days: daily bars."""
+    check_size(days, TIMEFRAME)
     p = pairs(days)
     if len(p) < 30:
         raise ValueError("Too few daily bars: %d usable pairs of days." % len(p))

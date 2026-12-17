@@ -11,6 +11,9 @@ THE RULE
 CHANCE, for the day of the break
   Every day is cut into its gap, its body and its wicks, the days are put in a random order and the price path
   is built again, 10,000 times. Same moves, same total rise, only the order is luck.
+  How many new highs there are is printed but not tested. That count also depends on how the wild and the quiet
+  days follow each other, and a random order breaks that up: on walks with nothing in them it raised a false
+  alarm about one time in four. The share that closed back under does not have this problem.
 
 CHANCE, for what comes next
   Gold rose in most years, so any day is followed by a rise on average. The new-high days are therefore slid
@@ -22,7 +25,7 @@ import numpy as np
 import pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
 
-from .bars import weekdays
+from .bars import check_size, weekdays
 from .chance import against_runs
 
 TIMEFRAME = "D1"
@@ -44,11 +47,11 @@ def breaks(high: np.ndarray, lookback: int = LOOKBACK) -> tuple[np.ndarray, np.n
     return (made[0], old[0]) if np.ndim(high) == 1 else (made, old)
 
 
-def day_of_break(high: np.ndarray, close: np.ndarray, counted: np.ndarray) -> dict:
-    """For every path: share of days with a new high, and share of those that closed back under."""
+def fell_back(high: np.ndarray, close: np.ndarray, counted: np.ndarray) -> np.ndarray:
+    """For every path: the share of its new highs that closed back under the old one."""
     made, old = breaks(high)
     made, back = made[:, counted], close[:, counted] <= old[:, counted]
-    return {"made": 100.0 * made.mean(axis=1), "back": 100.0 * (made & back).sum(axis=1) / made.sum(axis=1)}
+    return 100.0 * (made & back).sum(axis=1) / np.maximum(made.sum(axis=1), 1)
 
 
 def shuffled(d: pd.DataFrame, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
@@ -64,19 +67,19 @@ def shuffled(d: pd.DataFrame, rng: np.random.Generator) -> tuple[np.ndarray, np.
 
 def run(days: pd.DataFrame, runs: int = RUNS, seed: int = SEED) -> dict:
     """days: daily bars."""
+    check_size(days, TIMEFRAME)
     d = weekdays(days, sunday="join")
     counted = np.arange(LOOKBACK + SETTLE, len(d) - max(AHEAD))
     if len(counted) < 100:
         raise ValueError("Too few daily bars: %d. A year or more is needed." % len(d))
     rng = np.random.default_rng(seed)
-    high, close = np.log(d["high"].to_numpy())[None, :], np.log(d["close"].to_numpy())[None, :]
-    real = day_of_break(high, close, counted)
-    walks = [day_of_break(*shuffled(d, rng), counted) for _ in range(max(1, runs // _BATCH))]
-    walks = {k: np.concatenate([w[k] for w in walks]) for k in real}
     made = breaks(d["high"].to_numpy())[0]
     n = int(made[counted].sum())
-    rows = [against_runs("days that make a new 20-day high", len(counted), real["made"][0], walks["made"]),
-            against_runs("new 20-day high, closed back under the old one", n, real["back"][0], walks["back"])]
+    if not n:
+        raise ValueError("No new 20-day high in these bars.")
+    real = fell_back(np.log(d["high"].to_numpy())[None, :], np.log(d["close"].to_numpy())[None, :], counted)
+    walks = np.concatenate([fell_back(*shuffled(d, rng), counted) for _ in range(max(1, runs // _BATCH))])
+    rows = [against_runs("new 20-day high, closed back under the old one", n, real[0], walks)]
 
     year = d.index.year.to_numpy()
     by_year = [counted[year[counted] == y] for y in sorted(set(year[counted].tolist()))]
@@ -95,6 +98,6 @@ def run(days: pd.DataFrame, runs: int = RUNS, seed: int = SEED) -> dict:
         rows.append(against_runs("%d days after a new 20-day high" % ahead, n,
                                  change[counted[made[counted]]].mean(), total / n, digits=2))
     return {"rule": "new-high", "question": QUESTION,
-            "sample": {"days": len(counted), "first": str(d.index[counted[0]].date()),
+            "sample": {"days": len(counted), "new_highs": n, "first": str(d.index[counted[0]].date()),
                        "last": str(d.index[counted[-1]].date())},
             "settings": {"runs": runs, "seed": seed}, "rows": rows}

@@ -1,20 +1,24 @@
 """How often does each rule cry wolf?
 
 Runs every rule on made-up gold with nothing in it and counts how often p falls under 0.05. A sound test does
-that about 5% of the time. Takes about ten minutes: python examples/false_alarms.py [random walks, 200]
+that about 5% of the time. The made-up gold has quiet and wild spells, as real gold does, because a test can be
+fooled by those alone. Takes about a quarter of an hour: python examples/false_alarms.py [random walks, 200]
 """
 import os
 import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from xauusd_rules import big_hour, new_high, synthetic, vwap, yesterday  # noqa: E402
+from own_rule import first_hour_holds  # noqa: E402
+from xauusd_rules import big_hour, intraday, new_high, synthetic, vwap, yesterday  # noqa: E402
 
+SWINGS = 0.4
 TRIES = {
-    "vwap": lambda s: vwap.run(synthetic.minutes(40, seed=s), copies=200),
-    "big-hour": lambda s: big_hour.run(synthetic.minutes(60, seed=s), moves=(10, 20), flips=1000),
-    "yesterday": lambda s: yesterday.run(synthetic.days(1000, seed=s), shuffles=1000),
-    "new-high": lambda s: new_high.run(synthetic.days(1000, seed=s), runs=1000),
+    "vwap": lambda s: vwap.run(synthetic.minutes(40, seed=s, swings=SWINGS), copies=200),
+    "big-hour": lambda s: big_hour.run(synthetic.minutes(60, seed=s, swings=SWINGS), moves=(10, 20), flips=1000),
+    "yesterday": lambda s: yesterday.run(synthetic.days(1000, seed=s, swings=SWINGS), shuffles=1000),
+    "new-high": lambda s: new_high.run(synthetic.days(1000, seed=s, swings=SWINGS), runs=1000),
+    "own rule": lambda s: intraday.run(synthetic.minutes(40, seed=s, swings=SWINGS), first_hour_holds, copies=200, seed=s),
 }
 
 

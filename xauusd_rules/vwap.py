@@ -2,10 +2,10 @@
 
 THE RULE (written before any result was looked at, and not changed after)
   Day     6 p.m. New York, when gold opens again, to the 5 p.m. break the next day. One-minute bars. A day
-          with fewer than 1,320 of its 1,380 bars is left out.
+          with fewer than 1,320 of its 1,380 bars, or with its first bar after 6:15 p.m., is left out.
   VWAP    The running sum of (high + low + close) / 3 x tick volume, divided by the running sum of tick
           volume, from 6 p.m. on.
-  Away    The first one-minute close at least X dollars from the VWAP, an hour or more after the open.
+  Away    The first one-minute close at least X dollars from the VWAP, an hour or more after the first bar.
           One event a day for each X.
   Back    A later minute, before the break, that trades through the VWAP as it stood a minute earlier or
           closes on its other side.
@@ -24,29 +24,15 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .bars import gold_days, reopen
+from .bars import gold_days
 from .chance import against_runs
+from .intraday import COPIES, days
 
 TIMEFRAME = "M1"
 QUESTION = "Does gold come back to its VWAP before the 5 p.m. New York break?"
 DISTANCES = (5, 10, 20, 40)     # dollars an ounce
 WARMUP = 60                     # minutes
-MIN_BARS = 1320
-LATEST_START = 15               # minutes after 6 p.m. by which the first bar must be there
-COPIES = 1000
 SEED = 20261215
-
-
-def copies_of_day(start: float, high: np.ndarray, low: np.ndarray, close: np.ndarray, signs: np.ndarray):
-    """Rebuild a day once for each row of signs: +1 keeps the direction of a minute, -1 turns it upside
-    down, wicks included. Returns the highs, lows and closes of every copy."""
-    before = np.concatenate([[start], close[:-1]])
-    up, down, move = high - before, before - low, close - before
-    c = start + np.cumsum(signs * move, axis=1)
-    prev = np.concatenate([np.full((len(signs), 1), start), c[:, :-1]], axis=1)
-    h = prev + np.where(signs > 0, up, down)
-    l = prev - np.where(signs > 0, down, up)
-    return h, l, c
 
 
 def vwap_line(h: np.ndarray, l: np.ndarray, c: np.ndarray, volume: np.ndarray) -> np.ndarray:
@@ -75,35 +61,21 @@ def run(bars: pd.DataFrame, distances=DISTANCES, copies: int = COPIES, seed: int
     """bars: one-minute bars on the UTC clock with tick_volume."""
     if "tick_volume" not in bars:
         raise ValueError("The VWAP rule needs a tick_volume column.")
-    label, keep = gold_days(bars)
-    bars, label = bars[keep], label[keep]
-    rng = np.random.default_rng(seed)
     # per distance, for the real days (place 0) and every chance run: days away, days back, minutes it took
     away_days = {x: np.zeros(copies + 1) for x in distances}
     back_days = {x: np.zeros(copies + 1) for x in distances}
     took = {x: ([], []) for x in distances}
-    used, left_out = [], 0
-    for day, d in bars.groupby(label):
-        late = (d.index[0] - reopen(day)) / pd.Timedelta(minutes=1)
-        if len(d) < MIN_BARS or late > LATEST_START:
-            left_out += 1
-            continue
-        used.append(day)
-        signs = rng.integers(0, 2, size=(copies, len(d))).astype(np.int8) * 2 - 1
-        signs = np.vstack([np.ones((1, len(d)), dtype=np.int8), signs])
-        h, l, c = copies_of_day(d["open"].iloc[0], d["high"].to_numpy(), d["low"].to_numpy(),
-                                d["close"].to_numpy(), signs)
-        line = vwap_line(h, l, c, d["tick_volume"].to_numpy())
-        minute = np.asarray((d.index - d.index[0]) / pd.Timedelta(minutes=1))
+    used = []
+    for day in days(bars, copies, seed):
+        used.append(day.date)
+        line = vwap_line(day.high, day.low, day.close, day.volume)
         for x in distances:
-            away, back, minutes = first_trip(line, h, l, c, minute, x)
+            away, back, minutes = first_trip(line, day.high, day.low, day.close, day.minute, x)
             away_days[x] += away
             back_days[x] += back
             took[x][0].append(minutes[:1][back[:1]])
             took[x][1].append(minutes[1:][back[1:]])
-    if not used:
-        raise ValueError("No complete gold day in these bars. One-minute bars are needed, from 6 p.m. to 5 p.m. "
-                         "New York time.")
+    label, keep = gold_days(bars)
     rows = []
     for x in distances:
         a, b = away_days[x], back_days[x]
@@ -115,6 +87,6 @@ def run(bars: pd.DataFrame, distances=DISTANCES, copies: int = COPIES, seed: int
                 r[key] = float(np.median(minutes)) if len(minutes) else None
             rows.append(r)
     return {"rule": "vwap", "question": QUESTION,
-            "sample": {"days": len(used), "left_out": left_out, "first": str(used[0].date()),
-                       "last": str(used[-1].date())},
+            "sample": {"days": len(used), "left_out": int(label[keep].nunique()) - len(used),
+                       "first": str(used[0].date()), "last": str(used[-1].date())},
             "settings": {"copies": copies, "seed": seed}, "rows": rows}

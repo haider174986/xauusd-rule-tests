@@ -1,6 +1,6 @@
 # XAUUSD rule tests
 
-Do popular gold trading rules beat chance? This Python tool runs four of them on your own bars, from MetaTrader 5 or a CSV file. Beside every result it prints what the same rule gives when chance decides, so you can see whether there is anything in it.
+Do popular gold trading rules beat chance? This Python tool runs four of them on your own bars, from MetaTrader 5 or a CSV file. Beside every result it prints what the same rule gives when chance decides, so you can see whether there is anything in it. You can also [test a rule of your own](#test-a-rule-of-your-own).
 
 ```
 $ python -m xauusd_rules big-hour --mt5 XAUUSDm --from 2025-08-01 --to 2026-08-04
@@ -13,7 +13,7 @@ $20 hour, carried on                         644     50.0%     50.0%  46.1% to 5
 $20 hour, average result of following it     644     $0.19     $0.00  -$2.13 to $2.13       0.8494
 ```
 
-After an hour that moved $20, gold gave half of it back 39% of the time. A coin flip gives 40.3%, so the pullback that traders wait for is no more than the usual swing.
+After an hour that moved $20, gold gave half of it back 39% of the time. A coin flip gives 40.3%, so the pullback that traders wait for is no more than the usual swing. (The full output also has the $10 and the $30 hours.)
 
 ## The four rules, on Exness bars
 
@@ -68,6 +68,31 @@ python -m xauusd_rules yesterday --csv XAUUSD_Daily.csv
 
 `python -m xauusd_rules vwap --help` prints the exact rule and how chance is made for it. `--json FILE` saves the figures.
 
+## Test a rule of your own
+
+For a rule that plays out inside one day, write a function that looks at that day and returns two things: did the rule apply, and what came of it. What came of it is true or false, or a result in dollars.
+
+```python
+from xauusd_rules import bars, intraday, table
+
+def first_hour_holds(day):
+    """Does the first hour of the gold day set its direction?"""
+    first_hour = day.close[:, 59] - day.close[:, 0]
+    the_rest = day.close[:, -1] - day.close[:, 59]
+    return first_hour != 0, first_hour * the_rest > 0
+
+gold = bars.to_utc(bars.read_csv("XAUUSD_M1.csv"))
+print(table(intraday.run(gold, first_hour_holds)))
+```
+
+On the year of one-minute Exness bars used above, the first hour set the direction on 51.8% of 249 days. Chance gives 50.0%, and anything from 43.4% to 56.6% is within luck.
+
+The columns of `day.high`, `day.low` and `day.close` are the minutes from 6 p.m. New York. The rows are 1,001 versions of the day: the real one first, then 1,000 copies in which the direction of every minute is a coin flip. The function runs on all of them in the same way, and that is where the chance figure comes from.
+
+The copies have no trend. A rule that only buys will therefore look good in any year in which gold rose.
+
+[examples/own_rule.py](examples/own_rule.py) is this example, ready to run.
+
 ## What "chance" means here
 
 A hit rate on its own says little. Gold comes back to its VWAP on most days because an average follows the price. Each rule therefore gets a chance of its own, made from the same bars:
@@ -97,7 +122,7 @@ The first version of the VWAP rule failed that check. It judged the gap by drawi
 
 ## Tests
 
-`python -m unittest` runs 30 tests in under a minute, without MetaTrader.
+`python -m unittest` runs 34 tests in about a minute, without MetaTrader.
 
 ## Who made this
 

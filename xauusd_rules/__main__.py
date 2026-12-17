@@ -5,31 +5,11 @@ import argparse
 import json
 import sys
 
-from . import __version__, bars, big_hour, new_high, synthetic, vwap, yesterday
+import pandas as pd
+
+from . import __version__, bars, big_hour, new_high, synthetic, table, vwap, yesterday
 
 RULES = {"vwap": vwap, "big-hour": big_hour, "yesterday": yesterday, "new-high": new_high}
-
-
-def table(result: dict) -> str:
-    """The result of one rule as text."""
-    s = result["sample"]
-    counts = ", ".join("%s %s" % (f"{v:,}", k.replace("_", " ")) for k, v in s.items() if isinstance(v, int))
-    lines = [result["question"], "%s, %s to %s" % (counts, s["first"], s["last"]), ""]
-    width = max(len(r["name"]) for r in result["rows"])
-    lines.append("%-*s  %6s  %8s  %8s  %-20s  %6s" % (width, "", "n", "real", "chance", "95% of chance runs", "p"))
-    for r in result["rows"]:
-        digits = max(1, max(len(("%r" % x).partition(".")[2]) for x in (r["real"], r["chance"], *r["band95"])))
-
-        def show(x: float) -> str:
-            text = "%.*f" % (digits, abs(x))
-            return ("-" if x < 0 else "") + ("$" + text if r["unit"] == "$" else text + "%")
-
-        lines.append("%-*s  %6d  %8s  %8s  %-20s  %6.4f" % (
-            width, r["name"], r["n"], show(r["real"]), show(r["chance"]),
-            "%s to %s" % (show(r["band95"][0]), show(r["band95"][1])), r["p"]))
-    low = sum(r["p"] < 0.05 for r in result["rows"])
-    lines += ["", "%d comparisons, %d under p = 0.05. Luck alone puts about 1 in 20 there." % (len(result["rows"]), low)]
-    return "\n".join(lines)
 
 
 def demo() -> dict:
@@ -52,7 +32,9 @@ def load(args: argparse.Namespace, rule):
     else:
         if not (args.start and args.end):
             raise SystemExit("--mt5 needs --from and --to, for example --from 2025-08-01 --to 2026-08-01")
-        b = bars.read_mt5(args.mt5, rule.TIMEFRAME, args.start, args.end, args.mt5_path)
+        last_second = str(pd.Timestamp(args.end) + pd.Timedelta(seconds=86399))
+        b = bars.read_mt5(args.mt5, rule.TIMEFRAME, args.start, last_second, args.mt5_path)
+    bars.check_size(b, rule.TIMEFRAME)
     return b if rule.TIMEFRAME == "D1" else bars.to_utc(b, args.clock)
 
 
@@ -85,7 +67,7 @@ def main(argv: list[str] | None = None, out=None) -> int:
         rule = RULES[args.rule]
         try:
             result = rule.run(load(args, rule))
-        except ValueError as e:
+        except (ValueError, OSError) as e:
             raise SystemExit(str(e))
         text = table(result)
     print(text, file=out)

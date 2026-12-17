@@ -74,25 +74,23 @@ average result of betting against yesterday    1478    0.122%   -0.001%  -0.037%
 
 == new-high, nothing planted ==
 Does gold carry on after a new 20-day high?
-1,440 days, 2014-02-27 to 2019-09-04
+1,440 days, 202 new highs, 2014-02-27 to 2019-09-04
 
                                                      n      real    chance  95% of chance runs         p
-days that make a new 20-day high                  1440     14.0%     13.8%  11.7% to 15.8%        0.8371
 new 20-day high, closed back under the old one     202     37.1%     40.0%  34.0% to 46.4%        0.3723
 5 days after a new 20-day high                     202    -0.02%     0.09%  -0.26% to 0.50%       0.5627
 20 days after a new 20-day high                    202    -0.10%     0.36%  -0.50% to 1.35%       0.3148
 
-4 comparisons, 0 under p = 0.05. Luck alone puts about 1 in 20 there.
+3 comparisons, 0 under p = 0.05. Luck alone puts about 1 in 20 there.
 
 
 == new-high, five strong days after a break ==
 Does gold carry on after a new 20-day high?
-1,440 days, 2014-02-27 to 2019-09-04
+1,440 days, 574 new highs, 2014-02-27 to 2019-09-04
 
                                                      n      real    chance  95% of chance runs         p
-days that make a new 20-day high                  1440     39.9%     40.6%  38.4% to 42.8%        0.5177
 new 20-day high, closed back under the old one     574     23.5%     30.9%  27.8% to 34.2%        0.0005
 5 days after a new 20-day high                     574     2.12%     1.41%  1.11% to 1.80%        0.0010
 20 days after a new 20-day high                    574     7.51%     5.82%  4.66% to 7.12%        0.0065
 
-4 comparisons, 3 under p = 0.05. Luck alone puts about 1 in 20 there.
+3 comparisons, 3 under p = 0.05. Luck alone puts about 1 in 20 there.
