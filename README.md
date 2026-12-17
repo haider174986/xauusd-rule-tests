@@ -1,0 +1,106 @@
+# XAUUSD rule tests
+
+Do popular gold trading rules beat chance? This Python tool runs four of them on your own bars, from MetaTrader 5 or a CSV file. Beside every result it prints what the same rule gives when chance decides, so you can see whether there is anything in it.
+
+```
+$ python -m xauusd_rules big-hour --mt5 XAUUSDm --from 2025-08-01 --to 2026-08-04
+Does gold give a big hour back in the next hour, or carry on?
+5,661 hours, 2025-08-01 to 2026-08-04
+
+                                               n      real    chance  95% of chance runs         p
+$20 hour, gave back half or more             644     39.0%     40.3%  37.3% to 43.3%        0.3902
+$20 hour, carried on                         644     50.0%     50.0%  46.1% to 53.9%        1.0000
+$20 hour, average result of following it     644     $0.19     $0.00  -$2.13 to $2.13       0.8494
+```
+
+After an hour that moved $20, gold gave half of it back 39% of the time. A coin flip gives 40.3%, so the pullback that traders wait for is no more than the usual swing.
+
+## The four rules, on Exness bars
+
+| Rule | Command | Cases | Gold | Chance | 95% of chance runs | p |
+|---|---|---|---|---|---|---|
+| [Gold comes back to its VWAP](https://techkick.me/blog/gold-return-to-vwap) the same day, after a $20 stretch | `vwap` | 233 days | 82.0% | 83.4% | 78.9% to 87.7% | 0.55 |
+| [A $20 hour gives half back](https://techkick.me/blog/gold-pullback-after-20-dollar-hour) in the next hour | `big-hour` | 644 hours | 39.0% | 40.3% | 37.3% to 43.3% | 0.39 |
+| [Gold reverses the day before](https://techkick.me/blog/gold-previous-day-reversal) | `yesterday` | 3,079 days | 51.7% | 49.9% | 48.1% to 51.6% | 0.036 |
+| [A new 20-day high](https://techkick.me/blog/gold-new-20-day-high) closes back under the old one | `new-high` | 456 highs | 40.4% | 47.7% | 43.7% to 51.7% | 0.0002 |
+| Change in the 5 days after a new 20-day high | `new-high` | 456 highs | 0.18% | 0.32% | -0.02% to 0.69% | 0.45 |
+
+The first two use one year of one-minute and five-minute bars, to 4 August 2026. The other two use daily bars from 2014. All 24 comparisons are in [results/exness.json](results/exness.json). Five of them fall under p = 0.05, where luck alone would put about one:
+
+- After a $5 or $10 stretch, gold came back to its VWAP a little less often than chance, not more.
+- It reversed the day before a little more often than chance. Betting on that earned -0.001% a day, before the spread.
+- It made fewer new 20-day highs than the same days in a random order, and more of them held until the close. The 5 and 20 days after them were no better than other days of the same year.
+
+## Run it
+
+You need Python 3.9 or newer.
+
+```
+git clone https://github.com/haider174986/xauusd-rule-tests
+cd xauusd-rule-tests
+pip install -r requirements.txt
+python -m xauusd_rules demo
+```
+
+`demo` needs no data. It runs every rule on made-up gold, once with nothing in it and once with an effect planted. The [example](examples/synthetic) explains its output.
+
+**From MetaTrader 5 (Windows).** Open the terminal, log in, then:
+
+```
+pip install MetaTrader5
+python -m xauusd_rules vwap --mt5 XAUUSD --from 2025-08-01 --to 2026-08-01
+```
+
+Use the symbol name that your Market Watch shows. The tool reads bars and nothing else.
+
+**From a file.** In MetaTrader 5, right-click Market Watch, choose Symbols, open the Bars tab, click Request and then Export. Any CSV file with time, open, high, low and close works too.
+
+```
+python -m xauusd_rules yesterday --csv XAUUSD_Daily.csv
+```
+
+| Command | Bars | Looks at |
+|---|---|---|
+| `vwap` | M1 | $5, $10, $20 and $40 away from the VWAP since 6 p.m. New York |
+| `big-hour` | M5 | hours that moved $10, $20 and $30 |
+| `yesterday` | D1 | every day, and the day after a big day |
+| `new-high` | D1 | the day of the break, and 5 and 20 days later |
+
+`python -m xauusd_rules vwap --help` prints the exact rule and how chance is made for it. `--json FILE` saves the figures.
+
+## What "chance" means here
+
+A hit rate on its own says little. Gold comes back to its VWAP on most days because an average follows the price. Each rule therefore gets a chance of its own, made from the same bars:
+
+| Rule | What is left to chance | What stays as it was |
+|---|---|---|
+| `vwap` | the direction of every minute | its size, wicks, volume and time of day |
+| `big-hour` | the direction of the big hour | its size, and the hour that followed |
+| `yesterday` | which day follows which | every day's own move |
+| `new-high` | the order of the days, then the dates of the highs inside their year | every day's gap, body and wicks, and the number of highs a year |
+
+p is the share of chance runs that land at least as far out as the real figure.
+
+## Can you trust the test?
+
+A test that always finds something is worthless. So every rule was run on 200 random walks, where there is nothing to find. p fell under 0.05 in 4% of those comparisons, and in no more than 7.5% for any single one. About 5% is right. The [full table](examples/false_alarms.txt) comes from `python examples/false_alarms.py`.
+
+The first version of the VWAP rule failed that check. It judged the gap by drawing whole weeks again, and on 40-day samples it raised an alarm on up to 77% of random walks. It now counts chance runs.
+
+## Limits
+
+- The VWAP rule was written down before any result was looked at. The other three were not, so read their p values with more care.
+- The results come from one broker's bid prices. Tick volume counts price changes, not contracts.
+- Results are before the spread and the overnight cost. The median spread of the big hours was $0.24.
+- The tool finds New York's close from the daily break in your bars, whatever clock the broker uses. A server on European summer time is an hour off for a few weeks a year. `--clock` sets it by hand.
+- The price bars belong to the broker and are not in this repository.
+
+## Tests
+
+`python -m unittest` runs 30 tests in under a minute, without MetaTrader.
+
+## Who made this
+
+[Tech Kick](https://techkick.me), which sells a gold trading bot for MetaTrader 5. The tool works without it. Our other studies of gold are at [techkick.me/research](https://techkick.me/research). Found a mistake? [Open an issue](https://github.com/haider174986/xauusd-rule-tests/issues).
+
+We are not affiliated with Exness or MetaQuotes. Nothing here is advice to trade. Licence: [MIT](LICENSE).

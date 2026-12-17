@@ -1,0 +1,365 @@
+{
+ "bars": "Exness XAUUSDm, bid prices. vwap: M1 and big-hour: M5, 1 August 2025 to 4 August 2026. yesterday: D1, 2014 to 2025. new-high: D1, January 2014 to 25 September 2026.",
+ "results": {
+  "vwap": {
+   "rule": "vwap",
+   "question": "Does gold come back to its VWAP before the 5 p.m. New York break?",
+   "sample": {
+    "days": 249,
+    "left_out": 12,
+    "first": "2025-08-04",
+    "last": "2026-08-04"
+   },
+   "settings": {
+    "copies": 1000,
+    "seed": 20261215
+   },
+   "rows": [
+    {
+     "name": "$5 away",
+     "n": 249,
+     "unit": "%",
+     "real": 100.0,
+     "chance": 100.0,
+     "band95": [
+      100.0,
+      100.0
+     ],
+     "p": 1.0
+    },
+    {
+     "name": "$5 away, came back",
+     "n": 249,
+     "unit": "%",
+     "real": 97.6,
+     "chance": 99.1,
+     "band95": [
+      97.6,
+      100.0
+     ],
+     "p": 0.032,
+     "median_minutes": 42.0,
+     "median_minutes_chance": 39.0
+    },
+    {
+     "name": "$10 away",
+     "n": 249,
+     "unit": "%",
+     "real": 99.2,
+     "chance": 99.7,
+     "band95": [
+      98.8,
+      100.0
+     ],
+     "p": 0.1409
+    },
+    {
+     "name": "$10 away, came back",
+     "n": 247,
+     "unit": "%",
+     "real": 93.5,
+     "chance": 95.8,
+     "band95": [
+      93.5,
+      98.0
+     ],
+     "p": 0.046,
+     "median_minutes": 58.0,
+     "median_minutes_chance": 60.0
+    },
+    {
+     "name": "$20 away",
+     "n": 249,
+     "unit": "%",
+     "real": 93.6,
+     "chance": 93.5,
+     "band95": [
+      91.2,
+      95.6
+     ],
+     "p": 1.0
+    },
+    {
+     "name": "$20 away, came back",
+     "n": 233,
+     "unit": "%",
+     "real": 82.0,
+     "chance": 83.4,
+     "band95": [
+      78.9,
+      87.7
+     ],
+     "p": 0.5534,
+     "median_minutes": 130.0,
+     "median_minutes_chance": 142.0
+    },
+    {
+     "name": "$40 away",
+     "n": 249,
+     "unit": "%",
+     "real": 59.0,
+     "chance": 62.5,
+     "band95": [
+      58.2,
+      67.1
+     ],
+     "p": 0.1548
+    },
+    {
+     "name": "$40 away, came back",
+     "n": 147,
+     "unit": "%",
+     "real": 56.5,
+     "chance": 55.1,
+     "band95": [
+      47.9,
+      61.9
+     ],
+     "p": 0.7323,
+     "median_minutes": 167.0,
+     "median_minutes_chance": 205.0
+    }
+   ]
+  },
+  "big-hour": {
+   "rule": "big-hour",
+   "question": "Does gold give a big hour back in the next hour, or carry on?",
+   "sample": {
+    "hours": 5661,
+    "first": "2025-08-01",
+    "last": "2026-08-04"
+   },
+   "settings": {
+    "flips": 10000,
+    "seed": 20261123
+   },
+   "rows": [
+    {
+     "name": "$10 hour, gave back half or more",
+     "n": 1847,
+     "unit": "%",
+     "real": 48.8,
+     "chance": 49.4,
+     "band95": [
+      47.6,
+      51.3
+     ],
+     "p": 0.5222
+    },
+    {
+     "name": "$10 hour, carried on",
+     "n": 1847,
+     "unit": "%",
+     "real": 49.3,
+     "chance": 50.0,
+     "band95": [
+      47.7,
+      52.2
+     ],
+     "p": 0.5579
+    },
+    {
+     "name": "$10 hour, average result of following it",
+     "n": 1847,
+     "unit": "$",
+     "real": -0.03,
+     "chance": 0.01,
+     "band95": [
+      -0.98,
+      1.01
+     ],
+     "p": 0.9383,
+     "median_spread": 0.24
+    },
+    {
+     "name": "$20 hour, gave back half or more",
+     "n": 644,
+     "unit": "%",
+     "real": 39.0,
+     "chance": 40.3,
+     "band95": [
+      37.3,
+      43.3
+     ],
+     "p": 0.3902
+    },
+    {
+     "name": "$20 hour, carried on",
+     "n": 644,
+     "unit": "%",
+     "real": 50.0,
+     "chance": 50.0,
+     "band95": [
+      46.1,
+      53.9
+     ],
+     "p": 1.0
+    },
+    {
+     "name": "$20 hour, average result of following it",
+     "n": 644,
+     "unit": "$",
+     "real": 0.19,
+     "chance": 0.0,
+     "band95": [
+      -2.13,
+      2.13
+     ],
+     "p": 0.8494,
+     "median_spread": 0.24
+    },
+    {
+     "name": "$30 hour, gave back half or more",
+     "n": 286,
+     "unit": "%",
+     "real": 33.9,
+     "chance": 36.2,
+     "band95": [
+      31.8,
+      40.6
+     ],
+     "p": 0.3545
+    },
+    {
+     "name": "$30 hour, carried on",
+     "n": 286,
+     "unit": "%",
+     "real": 49.3,
+     "chance": 50.1,
+     "band95": [
+      44.4,
+      55.9
+     ],
+     "p": 0.8147
+    },
+    {
+     "name": "$30 hour, average result of following it",
+     "n": 286,
+     "unit": "$",
+     "real": 0.28,
+     "chance": 0.01,
+     "band95": [
+      -3.96,
+      4.0
+     ],
+     "p": 0.8967,
+     "median_spread": 0.24
+    }
+   ]
+  },
+  "yesterday": {
+   "rule": "yesterday",
+   "question": "Does gold reverse the direction of the day before?",
+   "sample": {
+    "pairs of days": 3079,
+    "first": "2014-02-13",
+    "last": "2025-12-31"
+   },
+   "settings": {
+    "shuffles": 10000,
+    "seed": 20261110
+   },
+   "rows": [
+    {
+     "name": "every day",
+     "n": 3079,
+     "unit": "%",
+     "real": 51.7,
+     "chance": 49.9,
+     "band95": [
+      48.1,
+      51.6
+     ],
+     "p": 0.0361
+    },
+    {
+     "name": "after a big day",
+     "n": 694,
+     "unit": "%",
+     "real": 50.3,
+     "chance": 49.9,
+     "band95": [
+      46.1,
+      53.6
+     ],
+     "p": 0.852
+    },
+    {
+     "name": "average result of betting against yesterday",
+     "n": 3079,
+     "unit": "%",
+     "real": -0.001,
+     "chance": -0.002,
+     "band95": [
+      -0.034,
+      0.03
+     ],
+     "p": 0.9164
+    }
+   ]
+  },
+  "new-high": {
+   "rule": "new-high",
+   "question": "Does gold carry on after a new 20-day high?",
+   "sample": {
+    "days": 3232,
+    "first": "2014-03-11",
+    "last": "2026-08-28"
+   },
+   "settings": {
+    "runs": 10000,
+    "seed": 20261124
+   },
+   "rows": [
+    {
+     "name": "days that make a new 20-day high",
+     "n": 3232,
+     "unit": "%",
+     "real": 14.1,
+     "chance": 16.1,
+     "band95": [
+      14.7,
+      17.5
+     ],
+     "p": 0.0051
+    },
+    {
+     "name": "new 20-day high, closed back under the old one",
+     "n": 456,
+     "unit": "%",
+     "real": 40.4,
+     "chance": 47.7,
+     "band95": [
+      43.7,
+      51.7
+     ],
+     "p": 0.0002
+    },
+    {
+     "name": "5 days after a new 20-day high",
+     "n": 456,
+     "unit": "%",
+     "real": 0.18,
+     "chance": 0.32,
+     "band95": [
+      -0.02,
+      0.69
+     ],
+     "p": 0.4542
+    },
+    {
+     "name": "20 days after a new 20-day high",
+     "n": 456,
+     "unit": "%",
+     "real": 0.81,
+     "chance": 1.28,
+     "band95": [
+      0.53,
+      2.13
+     ],
+     "p": 0.2592
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xauusd-rule-tests"
+description = "Popular gold (XAUUSD) trading rules, tested against chance on your own MetaTrader 5 or CSV bars"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Tech Kick" }]
+dependencies = ["numpy>=1.22", "pandas>=1.5", "tzdata; sys_platform == 'win32'"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+mt5 = ["MetaTrader5; sys_platform == 'win32'"]
+
+[project.urls]
+Homepage = "https://techkick.me/research"
+Source = "https://github.com/haider174986/xauusd-rule-tests"
+
+[tool.setuptools]
+packages = ["xauusd_rules"]
+
+[tool.setuptools.dynamic]
+version = { attr = "xauusd_rules.__version__" }

@@ -1,0 +1,22 @@
+200 random walks                                               p < 0.05     p < 0.20
+vwap: $5 away                                                      0.0%         0.0%
+vwap: $5 away, came back                                           4.5%         5.5%
+vwap: $10 away                                                     0.0%         0.0%
+vwap: $10 away, came back                                          1.5%        11.0%
+vwap: $20 away                                                     3.5%         4.0%
+vwap: $20 away, came back                                          4.0%        19.0%
+vwap: $40 away                                                     5.5%        18.5%
+vwap: $40 away, came back                                          4.5%        18.0%
+big-hour: $10 hour, gave back half or more                         6.0%        23.5%
+big-hour: $10 hour, carried on                                     3.5%        19.0%
+big-hour: $10 hour, average result of following it                 5.5%        23.0%
+big-hour: $20 hour, gave back half or more                         4.0%        17.5%
+big-hour: $20 hour, carried on                                     5.5%        17.5%
+big-hour: $20 hour, average result of following it                 5.0%        19.0%
+yesterday: every day                                               5.0%        17.0%
+yesterday: after a big day                                         5.0%        20.0%
+yesterday: average result of betting against yesterday             3.5%        17.5%
+new-high: days that make a new 20-day high                         7.5%        20.0%
+new-high: new 20-day high, closed back under the old one           4.5%        22.0%
+new-high: 5 days after a new 20-day high                           1.5%        12.0%
+new-high: 20 days after a new 20-day high                          4.0%        17.0%
