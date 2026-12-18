@@ -25,11 +25,11 @@ After an hour that moved $20, gold gave half of it back 39% of the time. A coin 
 | [A new 20-day high](https://techkick.me/blog/gold-new-20-day-high) closes back under the old one | `new-high` | 456 highs | 40.4% | 47.7% | 43.7% to 51.7% | 0.0002 |
 | Change in the 5 days after a new 20-day high | `new-high` | 456 highs | 0.18% | 0.32% | -0.02% to 0.69% | 0.45 |
 
-The first two use one year of one-minute and five-minute bars, to 4 August 2026. The other two use daily bars from 2014. All 24 comparisons are in [results/exness.json](results/exness.json). Five of them fall under p = 0.05, where luck alone would put about one:
+The first two use one-minute and five-minute bars from 1 August 2025 to 4 August 2026. The yesterday rule uses daily bars of 2014 to 2025. The new-high rule uses daily bars from January 2014 to 25 September 2026. All 23 comparisons are in [results/exness.json](results/exness.json). Four of them fall under p = 0.05, where luck alone would put about one:
 
 - After a $5 or $10 stretch, gold came back to its VWAP a little less often than chance, not more.
 - It reversed the day before a little more often than chance. Betting on that earned -0.001% a day, before the spread.
-- It made fewer new 20-day highs than the same days in a random order, and more of them held until the close. The 5 and 20 days after them were no better than other days of the same year.
+- More of its new 20-day highs held until the close than chance gives. The 5 and 20 days after them were no better than other days of the same year.
 
 ## Run it
 
@@ -104,11 +104,13 @@ A hit rate on its own says little. Gold comes back to its VWAP on most days beca
 | `yesterday` | which day follows which | every day's own move |
 | `new-high` | the order of the days, then the dates of the highs inside their year | every day's gap, body and wicks, and the number of highs a year |
 
-p is the share of chance runs that land at least as far out as the real figure.
+p is the share of chance runs that land at least as far from the chance average as the real figure, on either side. The real figure counts as one more run: p is (that number of runs + 1) / (all chance runs + 1). So p is never zero.
 
 ## Can you trust the test?
 
-A test that always finds something is worthless. So every rule was run on 200 random walks, where there is nothing to find. p fell under 0.05 in 4% of those comparisons, and in no more than 7.5% for any single one. About 5% is right. The [full table](examples/false_alarms.txt) comes from `python examples/false_alarms.py`.
+A test that always finds something is worthless. So every rule was run on 200 random walks, where there is nothing to find. The made-up gold has quiet and wild spells, as real gold does. p fell under 0.05 in 3.5% of those comparisons on average, and in no more than 6.7% for any single one. About 5% is right. The [full table](examples/false_alarms.txt) comes from `python examples/false_alarms.py`.
+
+The tool prints how many new 20-day highs there were. It does not test that number. On made-up gold with quiet and wild spells, as long as the daily Exness sample, a test of the count raised a false alarm about one time in four.
 
 The first version of the VWAP rule failed that check. It judged the gap by drawing whole weeks again, and on 40-day samples it raised an alarm on up to 77% of random walks. It now counts chance runs.
 
@@ -117,12 +119,12 @@ The first version of the VWAP rule failed that check. It judged the gap by drawi
 - The VWAP rule was written down before any result was looked at. The other three were not, so read their p values with more care.
 - The results come from one broker's bid prices. Tick volume counts price changes, not contracts.
 - Results are before the spread and the overnight cost. The median spread of the big hours was $0.24.
-- The tool finds New York's close from the daily break in your bars, whatever clock the broker uses. A server on European summer time is an hour off for a few weeks a year. `--clock` sets it by hand.
+- The tool reads the broker's clock from the daily break in your bars. A server on European summer time is an hour off for a few weeks a year. On less than about two months of bars around a change of the clocks, set the clock by hand with `--clock`.
 - The price bars belong to the broker and are not in this repository.
 
 ## Tests
 
-`python -m unittest` runs 34 tests in about a minute, without MetaTrader.
+`python -m unittest` runs 43 tests in about half a minute, without MetaTrader.
 
 ## Who made this
 

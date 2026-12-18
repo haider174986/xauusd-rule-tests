@@ -28,6 +28,8 @@ def demo() -> dict:
 
 def load(args: argparse.Namespace, rule):
     if args.csv:
+        if args.start or args.end:
+            raise SystemExit("--from and --to work with --mt5 only. Export only the days you want to the CSV file.")
         b = bars.read_csv(args.csv, args.point)
     else:
         if not (args.start and args.end):

@@ -123,6 +123,12 @@ class Files(unittest.TestCase):
         bars.check_size(synthetic.minutes(days=1), "M5")            # one-minute bars are joined
         bars.check_size(synthetic.days(30), "D1")
 
+    def test_a_price_of_zero_or_a_blank_price_is_refused(self):
+        head = "<DATE>\t<OPEN>\t<HIGH>\t<LOW>\t<CLOSE>\n2026.01.05\t4000.0\t4010.0\t3990.0\t4005.0\n"
+        for bad in ("2026.01.06\t0\t0\t0\t0\n", "2026.01.06\t4005.0\t\t3995.0\t4000.0\n"):
+            with self.assertRaisesRegex(ValueError, "1 row .* 2026-01-06"):
+                self.read(head + bad)
+
     def test_a_missing_column_is_named(self):
         with self.assertRaisesRegex(ValueError, "low"):
             self.read("time,open,high,close\n2026-01-05 23:00,1,2,1.5\n")
@@ -239,6 +245,11 @@ class BigHour(unittest.TestCase):
         b = self.five_minutes(list(np.linspace(4000, 4025, 12)) * 2)
         self.assertEqual(len(big_hour.after(big_hour.hours(b.drop(b.index[15])))), 0)
 
+    def test_no_big_hour_is_refused(self):
+        b = self.five_minutes(list(np.linspace(4000, 4005, 36)))
+        with self.assertRaisesRegex(ValueError, "Fewer than two hours moved \\$10"):
+            big_hour.run(b, moves=(10, 20), flips=500)
+
     def test_quiet_then_finds_a_snap_back(self):
         walk = big_hour.run(synthetic.minutes(days=90, seed=5), moves=(20,), flips=2000)
         self.assertGreater(row(walk, "$20 hour, gave back half or more")["p"], 0.05)
@@ -316,6 +327,10 @@ class CommandLine(unittest.TestCase):
     def test_a_missing_file_gives_one_line(self):
         with self.assertRaisesRegex(SystemExit, "no_such_file"):
             main(["yesterday", "--csv", "no_such_file.csv"])
+
+    def test_from_and_to_are_not_ignored_with_a_file(self):
+        with self.assertRaisesRegex(SystemExit, "--mt5 only"):
+            main(["yesterday", "--csv", "no_such_file.csv", "--from", "2020-01-01"])
 
     def test_reads_a_file_and_prints_a_table(self):
         with tempfile.TemporaryDirectory() as d:

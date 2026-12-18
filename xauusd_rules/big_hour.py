@@ -84,6 +84,8 @@ def run(bars: pd.DataFrame, moves=MOVES, flips: int = FLIPS, seed: int = SEED) -
         if t["spread"].notna().any():
             r["median_spread"] = round(float(t["spread"].median()), 2)
         rows.append(r)
+    if not rows:
+        raise ValueError("Fewer than two hours moved $%g or more in these bars." % min(moves))
     return {"rule": "big-hour", "question": QUESTION,
             "sample": {"hours": len(table), "first": str(table.index[0].date()), "last": str(table.index[-1].date())},
             "settings": {"flips": flips, "seed": seed}, "rows": rows}

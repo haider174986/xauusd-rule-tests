@@ -52,6 +52,11 @@ def read_csv(path, point: float | None = None) -> pd.DataFrame:
     if sep != ",":                          # 4000,25 in a file made for a German or French Excel
         text[keep] = text[keep].apply(lambda column: column.str.replace(",", ".", regex=False))
     out = pd.DataFrame({c: pd.to_numeric(text[c]).to_numpy(dtype=float) for c in keep}, index=when)
+    bad = ~(out[PRICES] > 0).all(axis=1).to_numpy()
+    if bad.any():
+        n = int(bad.sum())
+        raise ValueError("%s has %d row%s with a price that is missing or not above zero, the first at %s. "
+                         "Remove them and try again." % (path, n, "s" * (n != 1), out.index[bad][0]))
     if "spread" in out and (out["spread"] % 1 == 0).all():
         if point is None:
             point = 10.0 ** -int(text["close"].str.partition(".")[2].str.len().max())
@@ -150,7 +155,7 @@ def gold_days(bars: pd.DataFrame) -> tuple[pd.DatetimeIndex, np.ndarray]:
     ny = bars.index.tz_localize("UTC").tz_convert(NEW_YORK)
     evening = np.asarray(ny.hour >= 18).astype(int)
     day = ny.tz_localize(None).normalize() + pd.to_timedelta(evening, unit="D")
-    return day, np.asarray((ny.hour != 17) & (day.dayofweek < 5))
+    return day, np.asarray((ny.hour != 17) & (day.day_of_week < 5))
 
 
 def reopen(day: pd.Timestamp) -> pd.Timestamp:
@@ -173,9 +178,9 @@ def five_minutes(bars: pd.DataFrame) -> pd.DataFrame:
 def weekdays(days: pd.DataFrame, sunday: str = "drop") -> pd.DataFrame:
     """Daily bars from Monday to Friday. Some brokers add a short bar for Sunday evening: leave it out
     ("drop") or make it part of Monday ("join")."""
-    d = days[days.index.dayofweek < 5].copy()
+    d = days[days.index.day_of_week < 5].copy()
     if sunday == "join":
-        for t, s in days[days.index.dayofweek == 6].iterrows():
+        for t, s in days[days.index.day_of_week == 6].iterrows():
             at = d.index.searchsorted(t)
             if at < len(d) and (d.index[at] - t).days <= 2:
                 monday = d.index[at]
